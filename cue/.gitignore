@@ -1,0 +1,12 @@
+*
+!*.py
+!README.md
+!requirements.txt
+!.gitignore
+!LICENSE
+!bootstrap.sh
+!protocol/
+protocol/*
+!protocol/design.md
+!protocol/groups.md
+mkunet_network.py
