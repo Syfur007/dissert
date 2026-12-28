@@ -10,3 +10,5 @@ protocol/*
 !protocol/design.md
 !protocol/groups.md
 mkunet_network.py
+!runs.json
+!cpu.lock

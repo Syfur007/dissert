@@ -1,0 +1,194 @@
+[
+  {
+    "id": "far-rgb-base-42",
+    "arm": "rgb",
+    "photo": "base",
+    "seed": 42,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-rgb-base-137",
+    "arm": "rgb",
+    "photo": "base",
+    "seed": 137,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-rgb-base-2026",
+    "arm": "rgb",
+    "photo": "base",
+    "seed": 2026,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-rgb-photo-42",
+    "arm": "rgb",
+    "photo": "photo",
+    "seed": 42,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-rgb-photo-137",
+    "arm": "rgb",
+    "photo": "photo",
+    "seed": 137,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-rgb-photo-2026",
+    "arm": "rgb",
+    "photo": "photo",
+    "seed": 2026,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-ycc-base-42",
+    "arm": "ycc",
+    "photo": "base",
+    "seed": 42,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-ycc-base-137",
+    "arm": "ycc",
+    "photo": "base",
+    "seed": 137,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-ycc-base-2026",
+    "arm": "ycc",
+    "photo": "base",
+    "seed": 2026,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-ycc-photo-42",
+    "arm": "ycc",
+    "photo": "photo",
+    "seed": 42,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-ycc-photo-137",
+    "arm": "ycc",
+    "photo": "photo",
+    "seed": 137,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-ycc-photo-2026",
+    "arm": "ycc",
+    "photo": "photo",
+    "seed": 2026,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-split-base-42",
+    "arm": "split",
+    "photo": "base",
+    "seed": 42,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-split-base-137",
+    "arm": "split",
+    "photo": "base",
+    "seed": 137,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-split-base-2026",
+    "arm": "split",
+    "photo": "base",
+    "seed": 2026,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-split-photo-42",
+    "arm": "split",
+    "photo": "photo",
+    "seed": 42,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-split-photo-137",
+    "arm": "split",
+    "photo": "photo",
+    "seed": 137,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-split-photo-2026",
+    "arm": "split",
+    "photo": "photo",
+    "seed": 2026,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-grb-base-42",
+    "arm": "grb",
+    "photo": "base",
+    "seed": 42,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-grb-base-137",
+    "arm": "grb",
+    "photo": "base",
+    "seed": 137,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-grb-base-2026",
+    "arm": "grb",
+    "photo": "base",
+    "seed": 2026,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-grb-photo-42",
+    "arm": "grb",
+    "photo": "photo",
+    "seed": 42,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-grb-photo-137",
+    "arm": "grb",
+    "photo": "photo",
+    "seed": 137,
+    "status": "BLOCKED",
+    "provider": null
+  },
+  {
+    "id": "far-grb-photo-2026",
+    "arm": "grb",
+    "photo": "photo",
+    "seed": 2026,
+    "status": "BLOCKED",
+    "provider": null
+  }
+]

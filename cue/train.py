@@ -1,3 +1,4 @@
+from measurement import predict
 from cohort import (
     t,
     F,
@@ -6,7 +7,8 @@ from cohort import (
     encode,
     model,
     dice,
-    attenuate,
+    model_input,
+    fit_stats,
     Image,
     np,
     Path,
@@ -33,7 +35,7 @@ if mode == "main" and not Path("protocol/pilot-approved").is_file():
     raise RuntimeError("GPU pilot required")
 t.use_deterministic_algorithms(True)
 t.backends.cudnn.allow_tf32 = False
-root = Path("models") / f"cue-{aug}-{mode}-{a}-{seed}"
+root = Path("models") / f"bounded-{aug}-{mode}-{a}-{seed}"
 root.mkdir(exist_ok=True, parents=True)
 sha = lambda x: hashlib.sha256(x).hexdigest()
 assert (
@@ -46,6 +48,7 @@ key = sha(
         for f in [
             "train.py",
             "cohort.py",
+            "measurement.py",
             "mkunet_network.py",
             "manifests/locked.csv",
             "protocol/design.md",
@@ -82,11 +85,9 @@ def resize(x):
 
 
 RGB = t.stack([resize(x) for x, y in train])
-X = encode(RGB, a)
+mu, sd = fit_stats(RGB, a)
 Y = t.stack([F.interpolate(y[None], 256, mode="nearest")[0] for x, y in train])
-sd, mu = t.std_mean(X, (0, 2, 3), correction=0, keepdim=True)
-sd = sd.clamp_min(1e-6)
-X = (X - mu) / sd
+X = model_input(RGB, a, mu, sd)
 net = model(a, seed).to(device)
 opt = t.optim.AdamW(net.parameters(), lr=0.001, weight_decay=0.0001)
 sched = t.optim.lr_scheduler.CosineAnnealingLR(opt, 200)
@@ -120,7 +121,7 @@ for epoch in range(len(curves), 200 if mode == "main" else (2 if mode == "cpu" e
             levels = t.tensor([1.0, 1.0, 0.75, 0.5])[
                 t.randint(4, (len(ids), 2, 1, 1, 1), generator=pg)
             ]
-            x = (encode(attenuate(RGB[ids], levels[:, 0], levels[:, 1]), a) - mu) / sd
+            x = model_input(RGB[ids], a, mu, sd, levels[:, 0], levels[:, 1])
         for i in range(len(x)):
             for dim in [-1, -2]:
                 if t.rand((), generator=gen) < 0.5:
@@ -131,15 +132,9 @@ for epoch in range(len(curves), 200 if mode == "main" else (2 if mode == "cpu" e
     scores = []
     with t.inference_mode():
         for x, y in val:
-            p = net(((encode(resize(x)[None], a) - mu) / sd).to(device))[0]
-            scores.append(
-                dice(
-                    F.interpolate(
-                        p.cpu(), y.shape[-2:], mode="bilinear", align_corners=False
-                    ),
-                    y,
-                ).item()
-            )
+            p = net(model_input(x[None], a, mu, sd, native=True).to(device))[0]
+            mask = t.from_numpy(predict(p.sigmoid().cpu().numpy()[0, 0], y.shape[-2:]))
+            scores.append(dice(mask, y).item())
     score = float(np.mean(scores))
     assert np.isfinite(score)
     curves.append(

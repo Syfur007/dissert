@@ -113,8 +113,25 @@ if __name__ == "__main__" and sys.argv[1] == "smoke":
     smoke()
 
 
-def attenuate(x, a, b, clip=True):
+def fit_stats(clean_fit, arm):
+    sd, mu = t.std_mean(encode(clean_fit, arm), (0, 2, 3), correction=0, keepdim=True)
+    return mu, sd.clamp_min(1e-6)
+
+
+def attenuate(x, a, b, policy="bounded"):
     y = encode(x, "ycc")[:, :1]
-    m = y.mean((-1, -2), keepdim=True)
-    raw = b * x + (a - b) * y + (1 - a) * m
-    return raw.clamp(0, 1) if clip else raw
+    delta = (1 - a) * (y.mean((-1, -2), keepdim=True) - y)
+    if policy == "bounded":
+        delta = delta.clamp(-x.amin(1, keepdim=True), 1 - x.amax(1, keepdim=True))
+    elif policy not in ("mixed", "raw"):
+        raise ValueError(policy)
+    out = x + delta + (1 - b) * (y - x)
+    return out if policy == "raw" else out.clamp(0, 1)
+
+
+def model_input(x, arm, mu, sd, a=1.0, b=1.0, policy="bounded", native=False):
+    # Training: resized RGB. Diagnostic: perturb at native size first.
+    rgb = attenuate(x, a, b, policy)
+    if native:
+        rgb = F.interpolate(rgb, 256, mode="bilinear", align_corners=False)
+    return (encode(rgb, arm) - mu) / sd

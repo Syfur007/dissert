@@ -1,3 +1,5 @@
+from measurement import predict
+
 """Replay the best checkpoint on validation frames only."""
 
 import sys
@@ -7,11 +9,11 @@ from PIL import Image
 import numpy as np
 import torch as t
 import torch.nn.functional as F
-from cohort import model, encode
+from cohort import model, model_input
 
 aug, mode, a, seed = sys.argv[1:]
 assert mode in ("cpu", "pilot", "main") and aug in ("base", "photo")
-root = Path("models") / f"cue-{aug}-{mode}-{a}-{int(seed)}"
+root = Path("models") / f"bounded-{aug}-{mode}-{a}-{int(seed)}"
 d = t.load(root / "best.pt", map_location="cpu", weights_only=True)
 net = model(a, int(seed))
 net.load_state_dict(d["model"])
@@ -31,12 +33,8 @@ with t.inference_mode():
 
         x = read("Original", "rgb", "RGB").permute(2, 0, 1)[None]
         y = read("Ground Truth", "mask", "L") > 0.5
-        u = encode(F.interpolate(x, 256, mode="bilinear", align_corners=False), a)
-        logits = net((u - d["mu"]) / d["sd"])[0]
-        p = (
-            F.interpolate(logits, y.shape, mode="bilinear", align_corners=False)[0, 0]
-            > 0
-        )
+        logits = net(model_input(x, a, d["mu"], d["sd"], native=True))[0]
+        p = t.from_numpy(predict(logits.sigmoid().numpy()[0, 0], y.shape))
         tp = int((p & y).sum())
         fp = int((p & ~y).sum())
         fn = int((~p & y).sum())

@@ -1,4 +1,29 @@
-# Polyp cue reliability
+# Cue reliability • CPU framework 1.2
+
+The FAR v1.1 matrix and measurement definitions are retained. No FAR training adapter or GPU release is enabled here. The ClinicDB runner below is an isolated engineering fixture only. Source-only private inventory must pass linkage and eligibility review before a FAR run. No outcomes are included.
+
+From cue/ with Linux x86-64 and Python 3.12.14, use a new environment. The exact CPU package set is in cpu.lock. GPU libraries require separate verification.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install torch==2.16.0+cpu torchvision==0.29.2+cpu --index-url https://download.pytorch.org/whl/cpu
+pip install -r cpu.lock
+bash bootstrap.sh --model-only
+python study.py test
+python -m unittest -q test_measurement test_inventory
+python probe.py status
+python probe.py audit
+python probe.py save
+python probe.py restore
+```
+
+The probe uses synthetic images only. Keep synthetic.pt and expected.json local. status checks the planning ledger only. Save and restore must run as separate processes. The model input uses fixed channel means and population SD from clean fit RGB after encoding, floored at 1e-6. All geometry and flip draws are paired across arms. Training perturbations follow resize. Diagnostic perturbations precede resize.
+
+Set delta to (1−a)(mean Y′−Y′) bounded by −min(R,G,B) and 1−max(R,G,B) of the original pixel. Add the same delta for every chroma factor b, then add (1−b)(Y′−RGB). The chroma change moves toward a gray value within the original channel range. A final clamp catches roundoff. The mixed control uses final clipping alone. The raw control allows extrapolation. severity.csv measures SD(Y′) and RMS(Cb,Cr) relative to clean after undoing the model's fixed units, leaving negligible denominators blank. Cross-talk compares luma against the same a with b=1 and chroma against the same b with a=1. Report achieved severity, especially at saturated pixels. Matched geometry is unchanged.
+
+FAR source documentation and attribution: https://doi.org/10.5281/zenodo.20284781 and https://doi.org/10.1007/s10278-026-02268-5. Use privately with institutional clearance. Inventory, credentials, masks, checkpoints and results must never be published in this repository.
+
 Separate Python 3.12 environment. Read protocol/design.md before use. Development-only feasibility and validation replay. No clinical use.
 
 Research and education only for [ClinicDB mirror](https://www.kaggle.com/datasets/balraj98/cvcclinicdb). Cite Bernal et al. (2015), WM-DOVA maps for accurate polyp highlighting in colonoscopy. Numeric ranges transcribed from [dataset documentation](https://github.com/dataset-ninja/cvc-612/blob/main/ABSTRACT.md). Do not redistribute data. Download the matching ZIP privately to /tmp/clinic.zip. SHA-256 checks for archive and model source are in bootstrap.sh. Expected locked CSV checksum is enforced in train.py.
