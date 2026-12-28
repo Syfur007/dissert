@@ -63,11 +63,11 @@ def matrix():
     ]
 
 
-def operating_point(hist):
+def operating_point(hist, patients=68):
     # Rows are patients. Histogram of native background probabilities rounded up to 1e-4.
     h = np.asarray(hist, float)
     require(
-        h.shape == (68, 10001)
+        h.shape == (patients, 10001)
         and np.isfinite(h).all()
         and (h >= 0).all()
         and (h.sum(1) > 0).all()

@@ -1,3 +1,10 @@
+import sys
+
+if sys.argv[1:2] == ["far"]:
+    from far import main
+
+    main(["train", *sys.argv[2:]])
+    raise SystemExit
 from measurement import predict
 from cohort import (
     t,

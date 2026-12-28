@@ -44,14 +44,14 @@ def decode(z, e, mode):
         return np.asarray(img.convert(mode)), digest(raw)
 
 
-def inspect(z):
+def inspect(z, partition=split):
     entries = index(z)
     count = Counter((p, k) for p, k, f in entries)
     rows = [
         dict(id=p, positive=count[p, "polyp"], normal=count[p, "healthy"])
         for p in sorted({p for p, k, f in entries})
     ]
-    roles = split(rows)
+    roles = partition(rows)
     manifest = []
     seen = set()
     hashes = []
@@ -84,7 +84,7 @@ def inspect(z):
                 y, item["mask_sha256"] = decode(z, entries[p, "binarymask", f], "L")
                 yield p, f, y, x.shape[:2]
 
-    sizes = support(rows, annotations())
+    sizes = support(rows, annotations(), partition)
     flags = []
     for i, h in enumerate(hashes):
         for j in range(i):

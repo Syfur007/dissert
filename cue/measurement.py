@@ -37,9 +37,9 @@ def area_bin(mask):
     return sum(100 * int(mask.sum()) >= k * mask.size for k in (1, 5, 20))
 
 
-def support(counts, annotations):
+def support(counts, annotations, partition=split):
     # annotations yields patient key, unique frame key, native grayscale annotation, native image shape
-    roles = split(counts)
+    roles = partition(counts)
     expected = {r["id"]: r["positive"] for r in counts if r["positive"]}
     bins = {r: [[] for _ in range(4)] for r in ("fit", "validation", "diagnostic")}
     seen = set()

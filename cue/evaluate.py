@@ -1,3 +1,10 @@
+import sys
+
+if sys.argv[1:2] == ["far"]:
+    from far import main
+
+    main(["evaluate", *sys.argv[2:]])
+    raise SystemExit
 from measurement import predict
 
 """Replay the best checkpoint on validation frames only."""
