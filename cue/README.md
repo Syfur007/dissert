@@ -41,6 +41,7 @@ The fixture generates JPEG frames and masks under PatientN/{Polyp,BinaryMask,Hea
 
 ```bash
 python far.py preflight "$WORK" --archive "$ZIP"
+python resize_census.py "$WORK" "$ZIP"
 # Only after independent release for each stage
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 python train.py far "$WORK" --archive "$ZIP" --job far-split-photo-42 --pilot

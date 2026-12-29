@@ -8,16 +8,28 @@ from pathlib import Path
 def main():
     with urlopen("https://zenodo.org/api/records/20284781", timeout=45) as response:
         info = json.load(response)
-    if info["doi"] != "10.5281/zenodo.20284781" or info["access"]["files"] != "public":
+    meta = info["metadata"]
+    public = (
+        info["access"].get("files") == "public"
+        if "access" in info
+        else meta.get("access_right") == "open"
+    )
+    if info["doi"] != "10.5281/zenodo.20284781" or not public:
         raise RuntimeError("Stop for record/access review")
-    print(info["metadata"].get("rights"))
+    rights = meta.get("rights", [meta.get("license", {})])
+    print(rights)
     for item in info["files"]:
         print(item["key"], item["size"], item["checksum"])
     if sys.argv[1:] != ["--authorized-download"]:
         return
     (f,) = [x for x in info["files"] if x["key"] == "Dataset.zip"]
-    if not any(x.get("id") == "cc-by-4.0" for x in info["metadata"]["rights"]):
+    if not any(x.get("id") == "cc-by-4.0" for x in rights):
         raise RuntimeError("Check licence")
+    if (
+        f["size"] != 343565381
+        or f["checksum"] != "md5:300e09ef379f969a75e8dfa45d64a3cd"
+    ):
+        raise RuntimeError("Release metadata mismatch")
     if Path("Dataset.zip").exists() or shutil.disk_usage(".").free < f["size"] * 2:
         raise RuntimeError("Inspect local storage")
     tmp = Path("Dataset.zip.part")
