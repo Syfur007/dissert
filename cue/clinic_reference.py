@@ -124,6 +124,25 @@ def scores(z, y, native):
     ]
 
 
+def author_keys(folder, available):
+    keys = []
+    for role, digest in zip(
+        ("train", "val", "test"),
+        (
+            "064e921754d007678ef7a0b3b3f58a0bb4f79655e118cfbe7c1ced1ea869dc00",
+            "c7e341af58288222eabc5ece92f3c3a818a8cd0c33b5d144dc750486d71f7f61",
+            "d1a10d82b5b12b11ff166cdd09a84b77177e664983b5ec4f13aee77425c32325",
+        ),
+    ):
+        f = folder / f"ref-{role}.txt"
+        if sha(f) != digest:
+            raise ValueError(role)
+        keys.extend(Path(k).stem for k in f.read_text().splitlines())
+    if len(keys) != 612 or set(keys) != set(available):
+        raise ValueError("author split")
+    return keys
+
+
 def reference(root, keys, read, stop, device):
     net = model("rgb", 42).to(device)
     import timm
@@ -140,7 +159,7 @@ def reference(root, keys, read, stop, device):
     )
     put(root / "env.json", env)
     opt = t.optim.AdamW(net.parameters(), lr=0.0001, weight_decay=0.0001)
-    train, val, test = keys[:490], keys[490:551], keys[551:]
+    train, val, test = keys[:489], keys[489:550], keys[550:]
     put(root / "split.json", dict(train=train, val=val, test=test))
     key = token(
         [
@@ -249,6 +268,7 @@ if __name__ == "__main__":
     p.add_argument("root", type=Path)
     p.add_argument("--archive", type=Path, default=Path("/tmp/clinic.zip"))
     p.add_argument("--stop", type=int, required=True)
+    p.add_argument("--lists", type=Path)
     a = p.parse_args()
     if (
         not 1 <= a.stop <= 200
@@ -263,4 +283,6 @@ if __name__ == "__main__":
     if a.mode == "tiny":
         overfit(root, read, keys, a.stop)
     else:
-        reference(root, keys, read, a.stop, "cuda")
+        if not a.lists:
+            p.error("--lists required for reference")
+        reference(root, author_keys(a.lists, keys), read, a.stop, "cuda")

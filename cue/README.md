@@ -61,7 +61,12 @@ Use a new private directory. The two commands have different objectives and chec
 
 ```bash
 python clinic_reference.py tiny "$WORK" --archive "$CLINIC" --stop 180
-CUBLAS_WORKSPACE_CONFIG=:4096:8 python clinic_reference.py reference "$WORK" --archive "$CLINIC" --stop 1
+# Download the pinned text lists only, from the authors' public ClinicDB share
+for pair in train:1h70afJzCwBabuwgeZEXwJSJCjzPvS6GL val:1CanipjakqvNQUZYpKe-KJ0TkQB-Ky7AY test:1KUjHaITi6lWNxveLQpd9_lhYyEStcYMb
+do
+  curl -fsSL "https://drive.google.com/uc?export=download&id=${pair#*:}" -o "$WORK/ref-${pair%:*}.txt"
+done
+CUBLAS_WORKSPACE_CONFIG=:4096:8 python clinic_reference.py reference "$WORK" --archive "$CLINIC" --lists "$WORK" --stop 1
 ```
 
 ## ClinicDB engineering fixture
