@@ -43,3 +43,37 @@ async function boundaryCommand(args) {
   }
   return {...result,output};
 }
+
+// Recover only a validated receipt. Refuse to overwrite a different generation.
+async function recoverBoundary({session,receipt:r}) {
+  if(!r.readback_verified || !/^libfile_[0-9a-f]{32}$/.test(r.library_id) ||
+      !/^[0-9a-f]{64}$/.test(r.sha256) || !/^[a-z0-9-]+$/.test(session) ||
+      !/^[a-z0-9-]+$/.test(r.job) || !Number.isSafeInteger(r.epoch) || r.epoch<1 ||
+      !/^\/content\/[a-zA-Z0-9_./-]+\/last\.pt$/.test(r.remotePath) ||
+      r.remotePath.includes('..')) throw Error('invalid receipt');
+  const name='cue-'+r.job+'-epoch'+r.epoch+'.pt';
+  const dir='/workspace/audit-readback', local=dir+'/'+name;
+  const tr=(await tools.mcp__codex_apps__library_prepare_materialize({items:[{library_file_id:r.library_id}],destination:{directory:dir}})).structuredContent.transfers[0];
+  const cmd=(tr.download_url?"curl -fsSL '"+tr.download_url+"' -o "+local+" && ":"")+"echo '"+r.sha256+"  "+local+"' | sha256sum -c";
+  if((await boundaryCommand({cmd})).exit_code!==0)throw Error('private readback failed');
+  const shell='cd /tmp/cue-colab && source env2 && bin/colab';
+  const temp='/content/'+r.sha256+'.part';
+  const sent=await boundaryCommand({cmd:shell+' upload -s '+session+' '+local+' '+temp});
+  if(sent.exit_code!==0)throw Error('restore transfer failed');
+  const check=await boundaryCommand({cmd:`${shell} exec -s ${session} --timeout 90 <<'PY'
+import hashlib,pathlib,torch
+def digest(p):
+    with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+temp=pathlib.Path('${temp}')
+dst=pathlib.Path('${r.remotePath}')
+assert digest(temp)=='${r.sha256}'
+d=torch.load(temp,map_location='cpu',weights_only=True)
+assert d['history'][-1]['epoch']==${r.epoch}
+assert not dst.exists() or digest(dst)==digest(temp)
+dst.parent.mkdir(parents=True,exist_ok=True)
+temp.replace(dst)
+print('RESTORED',digest(dst),d['key'])
+PY`});
+  if(check.exit_code!==0 || !check.output.includes('RESTORED '+r.sha256))throw Error('cold restore unconfirmed');
+  return check.output.trim();
+}
