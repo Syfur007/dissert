@@ -88,6 +88,7 @@ def guard(frames):
     seen = {}
     keys = set()
     pixels = set()
+    groups = {}
     for r in frames:
         p, k, f = r["patient"], r["kind"], r["frame"]
         require((p, k, f) not in keys and r["pixel_hash"] not in pixels)
@@ -97,6 +98,8 @@ def guard(frames):
             require(k == "healthy")
             continue
         require(seen.setdefault(p, r["role"]) == r["role"])
+        group = r.get("group", p)
+        require(groups.setdefault(group, r["role"]) == r["role"])
         require((k == "polyp") == (r["role"] in ("fit", "validation", "diagnostic")))
     require(
         set(seen.values())
@@ -112,7 +115,7 @@ class Source:
         guard(m["frames"])
         for r in m["frames"]:
             if r["role"] != "excluded":
-                self.groups[r["role"]][r["patient"]].append(r)
+                self.groups[r["role"]][r.get("group", r["patient"])].append(r)
 
     def read(self, r):
         def read(k, mode, key):
@@ -178,7 +181,7 @@ def predict_rows(src, role, net, arm, stats, device, size):
                 u = F.interpolate(x[None], size, mode="bilinear", align_corners=False)
                 z = net(model_input(u, arm, *stats).to(device))[0]
                 p = native(z.sigmoid()[0, 0].cpu().numpy(), x.shape[-2:])
-                yield pid, r["frame"], p, y
+                yield pid, "/".join((r["patient"], r["kind"], r["frame"])), p, y
 
 
 def positives(rows, thresholds):
@@ -339,7 +342,8 @@ def evaluate(src, job, root, key, device, size):
     cuts = {"fixed": 0.5, "calibrated": float(cut)}
     pos = positives(rows("diagnostic"), cuts)
     expected = {
-        pid: [r["frame"] for r in group] for pid, group in src.groups["alarm"].items()
+        pid: ["/".join((r["patient"], r["kind"], r["frame"])) for r in group]
+        for pid, group in src.groups["alarm"].items()
     }
     neg = {k: defaultdict(dict) for k in cuts}
     for pid, f, p, _ in rows("alarm"):
@@ -490,6 +494,7 @@ def main(argv=None):
             "study.py",
             "measurement.py",
             "inventory.py",
+            "component_manifest.py",
             "runs.json",
         )
     }
