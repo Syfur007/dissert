@@ -18,18 +18,27 @@ def encode(x, a):
 class Branch(nn.Module):
     def __init__(self):
         super().__init__()
-        self.one = mk_irb_bottleneck(1, 4, 1, 1)
-        self.two = mk_irb_bottleneck(2, 4, 1, 1)
+        self.one = nn.Conv2d(1, 2, 1, bias=False)
+        self.two = nn.Conv2d(2, 4, 1, bias=False)
 
     def forward(self, x):
         return t.cat((self.one(x[:, :1]), self.two(x[:, 1:])), 1)
 
 
+class GlobalMax(nn.Module):
+    def forward(self, x):
+        return x.flatten(2).max(2).values[:, :, None, None]
+
+
 def model(a, seed):
     t.manual_seed(seed)
     net = MK_UNet_S()
+    for layer in net.modules():
+        if isinstance(getattr(layer, "max_pool", None), nn.AdaptiveMaxPool2d):
+            assert layer.max_pool.output_size == 1
+            layer.max_pool = GlobalMax()
     if a in ("split", "grb"):
-        net.encoder1 = Branch()
+        net.encoder1[0].pconv1[0] = Branch()
     if a == "cc":
         net.encoder1 = mk_irb_bottleneck(2, 8, 1, 1)
     return net
@@ -80,11 +89,15 @@ def smoke():
         before = {k: v.clone() for k, v in m.state_dict().items()}
         with t.inference_mode():
             z = m(i)[0]
-            if isinstance(m.encoder1, Branch):
+            if isinstance(m.encoder1[0].pconv1[0], Branch):
                 for g in [0.5, 0.25, 0.75, 0.5]:
-                    h = m.encoder1.register_forward_hook(
-                        lambda mod, inp, o: t.cat(
-                            (2 * g * o[:, :4], 2 * (1 - g) * o[:, 4:]), 1
+                    h = (
+                        m.encoder1[0]
+                        .pconv1[0]
+                        .register_forward_hook(
+                            lambda mod, inp, o: t.cat(
+                                (2 * g * o[:, :2], 2 * (1 - g) * o[:, 2:]), 1
+                            )
                         )
                     )
                     q = m(i)[0]

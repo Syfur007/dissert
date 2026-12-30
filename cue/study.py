@@ -91,9 +91,9 @@ def alarm(peaks, threshold):
 
 def paired(diff):
     d = np.asarray(diff, float)
-    require(d.shape == (40, 3) and np.isfinite(d).all())
+    require(d.ndim == 2 and d.shape[1] == 3 and len(d) >= 10 and np.isfinite(d).all())
     g = np.random.default_rng(20261228)
-    a = g.integers(40, size=(10000, 40))
+    a = g.integers(len(d), size=(10000, len(d)))
     b = g.integers(3, size=(10000, 3))
     ci = lambda z: np.quantile(z, [0.025, 0.975]).tolist()
     return dict(
@@ -101,7 +101,7 @@ def paired(diff):
         seeds=d.mean(0).tolist(),
         crossed=ci(d[a[:, :, None], b[:, None, :]].mean((1, 2))),
         conditional=ci(d[a].mean((1, 2))),
-        min_delete_one=((d.sum() - d.sum(1)) / 117).min(),
+        min_delete_one=((d.sum() - d.sum(1)) / (3 * (len(d) - 1))).min(),
     )
 
 
@@ -127,7 +127,7 @@ def test():
     assert paired(np.ones((40, 3)))["crossed"] == [1, 1]
     for op in (
         lambda: split(rows[:-1] + [rows[0]]),
-        lambda: paired(np.zeros((39, 3))),
+        lambda: paired(np.zeros((9, 3))),
         lambda: operating_point(h[:-1]),
         lambda: alarm({}, 0.2),
     ):

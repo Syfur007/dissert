@@ -250,6 +250,9 @@ def fit(src, job, root, key, device, size, limit, stop):
         if device == "cuda":
             t.cuda.set_rng_state(d["gpu"])
         history, best, best_epoch = d["history"], d["best"], d["best_epoch"]
+    seen = set()
+    for row in history:
+        seen.update(row["sample_ids"])
     for e in range(len(history), limit):
         if e - best_epoch >= 35:
             break
@@ -257,6 +260,7 @@ def fit(src, job, root, key, device, size, limit, stop):
             return False
         start = time.monotonic()
         order, flips, photo = sample(groups, seed, e)
+        seen.update(order)
         losses = []
         for i in range(0, len(order), 8):
             batch = order[i : i + 8]
@@ -276,6 +280,26 @@ def fit(src, job, root, key, device, size, limit, stop):
             predict_rows(src, "validation", net, arm, stats, device, size),
             {"fixed": 0.5},
         )["fixed"]
+        train = positives(
+            predict_rows(src, "fit", net, arm, stats, device, size), {"fixed": 0.5}
+        )["fixed"]
+
+        def fg(rows):
+            return float(
+                np.mean(
+                    [
+                        np.mean(
+                            [
+                                (q["tp"] + q["fp"])
+                                / (q["tp"] + q["fp"] + q["tn"] + q["fn"])
+                                for q in r["frames"]
+                            ]
+                        )
+                        for r in rows.values()
+                    ]
+                )
+            )
+
         score = mean_dice(val)
         require(np.isfinite(score))
         if best is None or score > history[best_epoch - 1]["dice"]:
@@ -285,6 +309,17 @@ def fit(src, job, root, key, device, size, limit, stop):
             dict(
                 epoch=e + 1,
                 dice=score,
+                train_dice=mean_dice(train),
+                train_prediction_fraction=fg(train),
+                validation_prediction_fraction=fg(val),
+                sample_ids=order,
+                unique_per_component={
+                    g: len(seen.intersection(idx))
+                    for g, idx in zip(src.groups["fit"], groups)
+                },
+                updates=int(next(iter(opt.state.values()))["step"].item()),
+                expected_updates=(e + 1) * ((len(groups) + 7) // 8),
+                best_epoch=best_epoch,
                 loss=float(np.mean(losses)),
                 seconds=time.monotonic() - start,
                 lr=opt.param_groups[0]["lr"],
@@ -485,6 +520,16 @@ def main(argv=None):
     device = "cpu" if fake else "cuda"
     size = 64 if fake else 256
     t.use_deterministic_algorithms(True)
+    if not fake:
+        require(t.cuda.get_device_name() == "Tesla T4")
+        if not a.pilot:
+            require(
+                approval["reference_reviewed"] is True
+                and (
+                    a.job == ["far-rgb-base-42"]
+                    or approval["baseline_reviewed"] is True
+                )
+            )
     code = {
         n: sha(HERE / n)
         for n in (
