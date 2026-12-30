@@ -10,7 +10,7 @@ async function commitBoundary({session,remotePath,job,epoch}) {
   const name = `cue-${job}-epoch${epoch}.pt`;
   const local = `/workspace/${name}`;
   const root = '/tmp/cue-colab';
-  const shell = `cd ${root} && source env2 && bin/colab`;
+  const shell = `cd ${root} && source env2 && timeout 150 bin/colab`;
   const info = await boundaryCommand({cmd:`${shell} exec -s ${session} --timeout 60 <<'PY'
 import hashlib,os
 p='${remotePath}'
@@ -56,7 +56,7 @@ async function recoverBoundary({session,receipt:r}) {
   const tr=(await tools.mcp__codex_apps__library_prepare_materialize({items:[{library_file_id:r.library_id}],destination:{directory:dir}})).structuredContent.transfers[0];
   const cmd=(tr.download_url?"curl -fsSL '"+tr.download_url+"' -o "+local+" && ":"")+"echo '"+r.sha256+"  "+local+"' | sha256sum -c";
   if((await boundaryCommand({cmd})).exit_code!==0)throw Error('private readback failed');
-  const shell='cd /tmp/cue-colab && source env2 && bin/colab';
+  const shell='cd /tmp/cue-colab && source env2 && timeout 150 bin/colab';
   const temp='/content/'+r.sha256+'.part';
   const sent=await boundaryCommand({cmd:shell+' upload -s '+session+' '+local+' '+temp});
   if(sent.exit_code!==0)throw Error('restore transfer failed');

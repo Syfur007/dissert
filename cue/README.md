@@ -101,3 +101,9 @@ python evaluate.py photo pilot split 42
 ```
 
 Main is gated by private protocol/pilot-approved after an accepted GPU pilot, restore test, split and resource review. Use main in place of pilot. Allocate each (arm, augmentation, seed) once across providers. No concurrent writers. Study arms rgb, ycc, split and grb. Augmentations base and photo. Never use evaluation data for checkpoint selection. External assessment and any learned gating are outside this entry point.
+
+After the 200-epoch author-list generation is committed, replay the validation-selected state with the matching private JSON receipt (sha256 and key). The scorer verifies the schedule and requires CPU replay to match validation within 0.002 Dice per frame and column before scoring test once.
+
+```bash
+python score_reference.py "$LAST" "$RECEIPT" "$CLINIC" "$WORK" "$WORK/test.json"
+```
